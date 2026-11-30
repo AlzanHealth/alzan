@@ -29,6 +29,95 @@ export type ImportedTemplateCandidate = {
   recurrence_end_date: string | null;
 };
 
+export type StoredRunningTemplateStep = {
+  id: string;
+  parent_step_id: string | null;
+  order_index: number;
+  phase_type: string;
+  duration_type: string;
+  duration_s: number | null;
+  distance_m: number | null;
+  target_type: string | null;
+  target_min: number | null;
+  target_max: number | null;
+  repetitions: number | null;
+};
+
+type NormalizedRunningStep = {
+  phase_type: string;
+  duration_type: string;
+  duration_s: number | null;
+  distance_m: number | null;
+  target_type: string;
+  target_min: number | null;
+  target_max: number | null;
+  repetitions: number;
+  children: NormalizedRunningStep[];
+};
+
+const normalizePlannedRunningStep = (step: TrainingPlanRunningStep): NormalizedRunningStep => ({
+  phase_type: step.phase_type,
+  duration_type: step.duration_type,
+  duration_s: step.duration_s ?? null,
+  distance_m: step.distance_m ?? null,
+  target_type: step.target_type ?? 'none',
+  target_min: step.target_min ?? null,
+  target_max: step.target_max ?? null,
+  repetitions: step.repetitions ?? 1,
+  children: (step.children ?? []).map(normalizePlannedRunningStep),
+});
+
+export const getPlannedRunningStepsContentSignature = (steps: TrainingPlanRunningStep[]): string =>
+  JSON.stringify(steps.map(normalizePlannedRunningStep));
+
+export const getStoredRunningStepsContentSignature = (rows: StoredRunningTemplateStep[]): string | null => {
+  const rowsByParentId = new Map<string | null, StoredRunningTemplateStep[]>();
+  const knownIds = new Set<string>();
+  for (const row of rows) {
+    if (knownIds.has(row.id)) return null;
+    knownIds.add(row.id);
+    const siblings = rowsByParentId.get(row.parent_step_id) ?? [];
+    siblings.push(row);
+    rowsByParentId.set(row.parent_step_id, siblings);
+  }
+
+  for (const siblings of rowsByParentId.values()) {
+    siblings.sort((left, right) => left.order_index - right.order_index || left.id.localeCompare(right.id));
+  }
+
+  const visited = new Set<string>();
+  const normalizeStoredStep = (row: StoredRunningTemplateStep): NormalizedRunningStep | null => {
+    if (visited.has(row.id)) return null;
+    visited.add(row.id);
+    const children: NormalizedRunningStep[] = [];
+    for (const child of rowsByParentId.get(row.id) ?? []) {
+      const normalizedChild = normalizeStoredStep(child);
+      if (!normalizedChild) return null;
+      children.push(normalizedChild);
+    }
+    return {
+      phase_type: row.phase_type,
+      duration_type: row.duration_type,
+      duration_s: row.duration_s,
+      distance_m: row.distance_m,
+      target_type: row.target_type ?? 'none',
+      target_min: row.target_min,
+      target_max: row.target_max,
+      repetitions: row.repetitions ?? 1,
+      children,
+    };
+  };
+
+  const roots: NormalizedRunningStep[] = [];
+  for (const root of rowsByParentId.get(null) ?? []) {
+    const normalizedRoot = normalizeStoredStep(root);
+    if (!normalizedRoot) return null;
+    roots.push(normalizedRoot);
+  }
+  if (visited.size !== rows.length) return null;
+  return JSON.stringify(roots);
+};
+
 export const getImportedSessionMetadata = (
   session: Pick<TrainingPlanSession, 'sport' | 'workout_goal' | 'modality'>,
 ): { workoutGoal: string | null; modality: string | null } => {

@@ -15,7 +15,16 @@ const rawDocument = JSON.stringify({
           weekday: 'lunes',
           sport: 'running',
           name: 'Rodaje',
-          running_steps: [{ phase_type: 'interval', duration_type: 'time', duration_s: 1200 }],
+          running_steps: [
+            {
+              phase_type: 'relax',
+              duration_type: 'time',
+              duration_s: 570,
+              target_type: 'pace',
+              target_min: 365,
+              target_max: 410,
+            },
+          ],
         },
       ],
     },
@@ -27,8 +36,16 @@ const main = async () => {
   assert.ok(analysisModule, 'Expected the training import analysis module to exist');
   const { analyzeTrainingPlanJson } = analysisModule;
 
-  const accepted = await analyzeTrainingPlanJson(rawDocument, async () => undefined);
+  let preflightDuration: number | undefined;
+  const accepted = await analyzeTrainingPlanJson(rawDocument, async document => {
+    preflightDuration = document.weeks[0].sessions[0].running_steps?.[0]?.duration_s;
+  });
   assert.equal(accepted.ok, true);
+  assert.equal(preflightDuration, 570, 'analysis must preserve a timed relax phase for downstream import');
+  if (accepted.ok) {
+    assert.equal(accepted.value.weeks[0].sessions[0].running_steps?.[0]?.phase_type, 'relax');
+    assert.equal(accepted.value.weeks[0].sessions[0].running_steps?.[0]?.duration_type, 'time');
+  }
 
   const missingExercise = await analyzeTrainingPlanJson(rawDocument, async () => {
     throw new Error('No se ha encontrado el ejercicio "Inventado"');
