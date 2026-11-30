@@ -45,14 +45,20 @@ assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('exercise_id'));
 assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('weekday'));
 assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('45 días'));
 assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('La raíz solo contiene format, version'));
-assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('Fases permitidas'));
+assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('Fases que debes generar'));
 assert.ok(
   TRAINING_PLAN_IMPORT_PROMPT.includes(
     'phase_type describe la intención de la fase; duration_type describe cómo termina',
   ),
 );
-assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('No cambies relax por interval para poder guardar una duración'));
-assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('"phase_type": "relax", "duration_type": "time", "duration_s": 570'));
+assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('no lo uses en JSON nuevos'));
+assert.ok(
+  TRAINING_PLAN_IMPORT_PROMPT.includes(
+    'representa los tramos fáciles, relajados o de recuperación suave con phase_type: "recovery"',
+  ),
+);
+assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('"phase_type": "recovery", "duration_type": "time", "duration_s": 570'));
+assert.doesNotMatch(TRAINING_PLAN_IMPORT_PROMPT, /phase_type: "relax"|"phase_type": "relax"/);
 assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('cada tiempo/distancia explícito de la fuente esté presente'));
 assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('No inventes UUID'));
 assert.ok(TRAINING_PLAN_IMPORT_PROMPT.includes('alternativa más parecida'));

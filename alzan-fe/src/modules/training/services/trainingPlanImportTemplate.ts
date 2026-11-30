@@ -91,12 +91,12 @@ FIDELIDAD
 - Asocia las rutinas de gimnasio del calendario con sus tablas y reutiliza cada una en sus fechas.
 
 RUNNING
-- Fases permitidas: warmup, interval, recovery, cooldown y relax.
+- Fases que debes generar: warmup, interval, recovery y cooldown. El formato admite relax por compatibilidad, pero no lo uses en JSON nuevos: representa los tramos fáciles, relajados o de recuperación suave con phase_type: "recovery".
 - Duraciones permitidas: time, distance y lap_button.
-- phase_type describe la intención de la fase; duration_type describe cómo termina. Son campos independientes: relax puede y debe usar duration_type: "time" cuando la fuente indique un tiempo. No cambies relax por interval para poder guardar una duración.
+- phase_type describe la intención de la fase; duration_type describe cómo termina. Son campos independientes. No cambies una recuperación a interval para poder guardar una duración.
 - En cada paso individual, conserva el tipo y el valor que indique la fuente: tiempo → duration_type: "time" y duration_s positivo; distancia → duration_type: "distance" y distance_m positivo. No pongas ambos valores ni los dejes fuera. Usa lap_button solo si la fuente indica un final manual o para un grupo repetido cuyos children contienen las fases y sus duraciones.
-- Conserva también la duración de cada recuperación/relax dentro de children; no la conviertas en lap_button ni la omitas por ser una fase de descanso.
-- Ejemplo: una fase relax de 9 min 30 s con ritmo 6:05–6:50 min/km es { "phase_type": "relax", "duration_type": "time", "duration_s": 570, "target_type": "pace", "target_min": 365, "target_max": 410 }.
+- Conserva también la duración de cada recuperación dentro de children; no la conviertas en lap_button ni la omitas por ser una fase de descanso.
+- Ejemplo: una recuperación suave de 9 min 30 s con ritmo 6:05–6:50 min/km es { "phase_type": "recovery", "duration_type": "time", "duration_s": 570, "target_type": "pace", "target_min": 365, "target_max": 410 }.
 - Un calentamiento "10 min" es un único warmup de 600 segundos. Omite movilidad, activación o técnica sin duración/distancia concreta.
 - Las series repetidas usan repetitions y children. Los ritmos se expresan en segundos por kilómetro.
 - Cada running_step usa solo phase_type, duration_type, duration_s, distance_m, target_type, target_min, target_max, repetitions, progression_key y children.
