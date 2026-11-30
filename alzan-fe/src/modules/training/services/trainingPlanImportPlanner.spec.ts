@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {
   findReusableImportedTemplate,
+  getPlannedRunningStepsContentSignature,
   getImportedTemplateScheduledDay,
   getImportedSessionMetadata,
+  getStoredRunningStepsContentSignature,
   groupTrainingPlanSessions,
 } from './trainingPlanImportPlanner';
-import type { TrainingPlanImportDocument } from './trainingPlanImportContract';
+import type { TrainingPlanImportDocument, TrainingPlanRunningStep } from './trainingPlanImportContract';
 
 const document: TrainingPlanImportDocument = {
   format: 'alzan-training-plan',
@@ -200,4 +202,49 @@ assert.equal(
     end: '2026-10-28',
   }),
   undefined,
+);
+
+const timedRelaxSteps: TrainingPlanRunningStep[] = [
+  {
+    phase_type: 'relax',
+    duration_type: 'time',
+    duration_s: 570,
+    target_type: 'pace',
+    target_min: 365,
+    target_max: 410,
+  },
+];
+const storedTimedRelaxSteps = [
+  {
+    id: 'relax-step',
+    parent_step_id: null,
+    order_index: 0,
+    phase_type: 'relax',
+    duration_type: 'time',
+    duration_s: 570,
+    distance_m: null,
+    target_type: 'pace',
+    target_min: 365,
+    target_max: 410,
+    repetitions: 1,
+  },
+];
+assert.equal(
+  getStoredRunningStepsContentSignature(storedTimedRelaxSteps),
+  getPlannedRunningStepsContentSignature(timedRelaxSteps),
+  'stored timed relax must match the imported JSON without changing phase or duration',
+);
+assert.notEqual(
+  getStoredRunningStepsContentSignature([
+    { ...storedTimedRelaxSteps[0], duration_type: 'lap_button', duration_s: null },
+  ]),
+  getPlannedRunningStepsContentSignature(timedRelaxSteps),
+  'an old lap_button relax must not be treated as the same imported template as a timed relax',
+);
+assert.equal(
+  getStoredRunningStepsContentSignature([
+    { ...storedTimedRelaxSteps[0], id: 'orphan-child', parent_step_id: 'missing-parent' },
+  ]),
+  null,
+  'malformed stored step trees cannot be reused',
 );

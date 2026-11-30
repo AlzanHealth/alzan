@@ -55,6 +55,70 @@ if (parsed.ok) {
   assert.equal('rir_by_set' in parsed.value.weeks[0].sessions[1].exercises![0], false);
 }
 
+const timedRelaxDocument = {
+  ...validDocument,
+  weeks: [
+    {
+      week_number: 1,
+      sessions: [
+        {
+          ...runningSession('2026-08-03'),
+          running_steps: [
+            {
+              phase_type: 'relax',
+              duration_type: 'time',
+              duration_s: 570,
+              target_type: 'pace',
+              target_min: 365,
+              target_max: 410,
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+const parsedTimedRelax = parseTrainingPlanJson(JSON.stringify(timedRelaxDocument));
+assert.equal(parsedTimedRelax.ok, true, 'relax phases can have time-based duration and a pace target');
+if (parsedTimedRelax.ok) {
+  assert.deepEqual(parsedTimedRelax.value.weeks[0].sessions[0].running_steps?.[0], {
+    phase_type: 'relax',
+    duration_type: 'time',
+    duration_s: 570,
+    target_type: 'pace',
+    target_min: 365,
+    target_max: 410,
+  });
+}
+
+for (const invalidStep of [
+  { phase_type: 'relax', duration_type: 'time', duration_s: 0 },
+  { phase_type: 'relax', duration_type: 'distance', distance_m: 0 },
+  { phase_type: 'relax', duration_type: 'time', duration_s: 570, distance_m: 1000 },
+  { phase_type: 'relax', duration_type: 'distance', distance_m: 1000, duration_s: 570 },
+  { phase_type: 'relax', duration_type: 'lap_button', duration_s: 570 },
+]) {
+  const invalidDurationDocument = {
+    ...timedRelaxDocument,
+    weeks: [
+      {
+        week_number: 1,
+        sessions: [
+          {
+            ...runningSession('2026-08-03'),
+            running_steps: [invalidStep],
+          },
+        ],
+      },
+    ],
+  };
+  assert.equal(
+    parseTrainingPlanJson(JSON.stringify(invalidDurationDocument)).ok,
+    false,
+    `invalid duration pair should be rejected: ${JSON.stringify(invalidStep)}`,
+  );
+}
+
 const strengthWithPartialRir = {
   ...validDocument,
   weeks: [

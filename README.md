@@ -304,6 +304,10 @@ Cualquier comando local (`pnpm start`, `pnpm start:web`, `pnpm env:sync`) **rest
 >
 > ℹ️ **Caché de Metro al cambiar local ↔ cloud.** Las `EXPO_PUBLIC_*` se **inlinean en el bundle** en build-time. `env:sync` detecta cuando el target del FE cambia y **limpia la caché de Metro automáticamente** (equivalente a `expo start --clear`), solo en ese caso, para que el arranque local siempre quede en local y el cloud en cloud. No necesitas pasar `--clear` a mano; basta reiniciar el comando correspondiente.
 
+### Dar acceso a testers a la web publicada
+
+La web se despliega al proyecto Cloudflare Pages `alzan-fe` desde el workflow manual `Deploy Web Dev`. Para permitir que personas concretas la prueben sin invitarlas a la cuenta de Cloudflare, sigue la [guía de acceso de testers con Cloudflare Access](docs/cloudflare-pages-test-access.md). La política de previews no protege automáticamente la URL principal `alzan-fe.pages.dev` ni un dominio propio.
+
 ---
 
 ## 5. Calidad y verificación (tras cualquier cambio de código)

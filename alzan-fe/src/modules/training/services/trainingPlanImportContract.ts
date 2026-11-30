@@ -288,8 +288,8 @@ const parseStep = (
   const durationType = value.duration_type;
   if (typeof durationType !== 'string' || !['time', 'distance', 'lap_button'].includes(durationType))
     addError(errors, 'invalid_session_shape', `${path}.duration_type`, 'Unsupported duration type');
-  const duration = readInteger(value.duration_s, `${path}.duration_s`, errors, 0, 86_400);
-  const distance = readInteger(value.distance_m, `${path}.distance_m`, errors, 0, 500_000);
+  const duration = readInteger(value.duration_s, `${path}.duration_s`, errors, 1, 86_400);
+  const distance = readInteger(value.distance_m, `${path}.distance_m`, errors, 1, 500_000);
   const targetType = value.target_type;
   if (
     targetType !== undefined &&
@@ -328,6 +328,15 @@ const parseStep = (
   }
   if (children.length === 0 && durationType === 'distance' && distance === undefined) {
     addError(errors, 'invalid_session_shape', `${path}.distance_m`, 'A distance step requires distance_m');
+  }
+  if (durationType === 'time' && distance !== undefined) {
+    addError(errors, 'invalid_session_shape', `${path}.distance_m`, 'A time step cannot include distance_m');
+  }
+  if (durationType === 'distance' && duration !== undefined) {
+    addError(errors, 'invalid_session_shape', `${path}.duration_s`, 'A distance step cannot include duration_s');
+  }
+  if (durationType === 'lap_button' && (duration !== undefined || distance !== undefined)) {
+    addError(errors, 'invalid_session_shape', path, 'A lap_button step cannot include duration_s or distance_m');
   }
   const targetMin = readNumber(value.target_min, `${path}.target_min`, errors, 0, 100_000);
   const targetMax = readNumber(value.target_max, `${path}.target_max`, errors, 0, 100_000);

@@ -65,6 +65,24 @@ function run() {
 
   assert.equal(shouldCountMealMacros(createLog(), currentNutritionDate), false);
   assert.equal(shouldCountMealMacros(createLog({ date: '2026-07-23' }), currentNutritionDate), true);
+  const automaticWeekCopy = {
+    ...createLog({ date: '2026-07-25', adherence_status: 'pending' }),
+    kcal: 359,
+    protein_g: 28,
+    carbs_g: 43,
+    fats_g: 9,
+  };
+  assert.equal(
+    shouldCountMealMacros(automaticWeekCopy, currentNutritionDate),
+    true,
+    'automatically copied future meals contribute their macros even while still pending',
+  );
+  const automaticCopyTotals = { kcal: 0, protein_g: 0, carbs_g: 0, fats_g: 0 };
+  if (shouldCountMealMacros(automaticWeekCopy, currentNutritionDate)) {
+    addDailyMealMacrosToTotals(automaticCopyTotals, automaticWeekCopy);
+  }
+  assert.deepEqual(automaticCopyTotals, { kcal: 359, protein_g: 28, carbs_g: 43, fats_g: 9 });
+
   assert.equal(
     shouldCountMealMacros(
       { ...skippedMeal, adherence_status: 'extra_meal', source: 'meal_copy_v1', origin: 'imported' },

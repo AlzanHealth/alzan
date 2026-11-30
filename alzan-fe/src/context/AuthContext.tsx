@@ -8,6 +8,7 @@ import { checkAndPlanNewWeeks } from '../modules/training/services/trainingPlanS
 import { expireTrainingTemplates } from '../modules/training/services/templateLifecycleService';
 import { NutritionSettingsJson } from '../types/requests.types';
 import { createAuthMaintenanceRunner } from './authMaintenance';
+import { isAutomaticDietCopyMode } from '../modules/nutrition/services/dietCopyPlanner';
 
 const authMaintenance = createAuthMaintenanceRunner();
 
@@ -92,7 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         const nutritionPrefs = prefs.nutrition_prefs;
-        const copyMode = nutritionPrefs?.copy_mode as 'sequential' | 'alternating';
+        const copyMode = nutritionPrefs?.copy_mode;
 
         // ----------------------------------------------------
         // 1. DIET AUTO-COPY
@@ -100,7 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let prefsUpdated = false;
         const newNutritionPrefs: NutritionSettingsJson = { ...nutritionPrefs };
 
-        if (copyMode) {
+        if (isAutomaticDietCopyMode(copyMode)) {
           console.log(`[Auth] 📝 Modo dieta activo: ${copyMode}`);
           const dietResult = await checkAndCopyNewWeek(userId, copyMode, nutritionPrefs.last_visible_week);
 

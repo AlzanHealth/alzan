@@ -5,6 +5,8 @@ import { replaceEnduranceStepProgressions } from './enduranceProgressionService'
 import { expireTrainingTemplates } from './templateLifecycleService';
 import {
   findReusableImportedTemplate,
+  getPlannedRunningStepsContentSignature,
+  getStoredRunningStepsContentSignature,
   getImportedTemplateScheduledDay,
   groupTrainingPlanSessions,
   type ImportedTemplateCandidate,
@@ -75,6 +77,39 @@ const getDateRange = (document: TrainingPlanImportDocument): { start: string; en
     start: document.start_date,
     end: document.end_date,
   };
+};
+
+const ensureReusableRunningTemplateMatches = async (
+  templateId: string,
+  family: ImportedTemplateFamily,
+): Promise<void> => {
+  const { data: steps, error } = await supabase
+    .from('endurance_workout_steps')
+    .select(
+      'id, parent_step_id, order_index, phase_type, duration_type, duration_s, distance_m, target_type, target_min, target_max, repetitions',
+    )
+    .eq('template_id', templateId);
+
+  if (error) {
+    logTrainingPlanImportError('running-template:reuse:steps-read-failed', error, {
+      familyKey: family.familyKey,
+      templateId,
+    });
+    throw error;
+  }
+
+  const storedSignature = getStoredRunningStepsContentSignature(steps ?? []);
+  const expectedSignature = getPlannedRunningStepsContentSignature(family.sessions[0]?.running_steps ?? []);
+  if (storedSignature === expectedSignature) return;
+
+  const conflict = new Error(
+    `La plantilla de running existente para "${family.familyKey}" no coincide con los pasos del JSON. No se ha reutilizado ni sobrescrito; revisa la plantilla existente antes de volver a importar.`,
+  );
+  logTrainingPlanImportError('running-template:reuse:content-conflict', conflict, {
+    familyKey: family.familyKey,
+    templateId,
+  });
+  throw conflict;
 };
 
 const rollbackCreatedTemplate = async (userId: string, item: CreatedTemplate): Promise<void> => {
@@ -742,6 +777,7 @@ export const importTrainingPlan = async (
       if (existingTemplate) {
         // A re-import of the exact same document is idempotent. Existing
         // template contents are never replaced implicitly from the import UI.
+        if (family.sport === 'running') await ensureReusableRunningTemplateMatches(existingTemplate.id, family);
         templateIdsByFamily.set(family.familyKey, existingTemplate.id);
         reusedTemplateCount += 1;
       } else {
@@ -749,6 +785,9 @@ export const importTrainingPlan = async (
           family.sport === 'running'
             ? await createEnduranceTemplate(userId, family, range, options)
             : await createStrengthTemplate(userId, family, range, options, resolvedExercises);
+        if (!result.created && family.sport === 'running') {
+          await ensureReusableRunningTemplateMatches(result.id, family);
+        }
         if (result.created) created.push({ family, id: result.id });
         else reusedTemplateCount += 1;
         templateIdsByFamily.set(family.familyKey, result.id);

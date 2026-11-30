@@ -10,6 +10,11 @@ import { addWeeks, getISOWeek, getISOWeekYear, startOfWeek } from 'date-fns';
  */
 
 export type DietCopyMode = 'sequential' | 'alternating';
+export type DietCopyPreference = DietCopyMode | 'none' | null | undefined;
+
+/** Treat only the two explicit automatic modes as permission to copy weeks. */
+export const isAutomaticDietCopyMode = (mode: unknown): mode is DietCopyMode =>
+  mode === 'sequential' || mode === 'alternating';
 
 /** A single "copy the meals of `source` week into `target` week" instruction. */
 export interface WeekCopyOp {
