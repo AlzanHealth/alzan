@@ -3,7 +3,7 @@ import { startOfWeek, endOfWeek, format, parseISO } from 'date-fns';
 import { MealType } from '../../../types/requests.types';
 import type { MealItem, MealLog } from '../../../types/requests.types';
 import {
-  DietCopyMode,
+  DietCopyPreference,
   WeekCopyOp,
   getAlternatingActivationPlan,
   getCatchUpHorizonISO,
@@ -11,6 +11,7 @@ import {
   getCatchUpTargets,
   getSequentialActivationPlan,
   getVisibleWeekRange,
+  isAutomaticDietCopyMode,
 } from './dietCopyPlanner';
 import {
   buildMealCopyDraft,
@@ -511,11 +512,18 @@ export const weekHasData = async (userId: string, weekStart: Date): Promise<bool
  */
 export const checkAndCopyNewWeek = async (
   userId: string,
-  mode: DietCopyMode,
+  mode: DietCopyPreference,
   lastVisibleWeek: string | undefined,
 ): Promise<{ copied: boolean; newLastVisibleWeek: string; copiedCount: number }> => {
   const today = new Date();
   const horizonISO = getCatchUpHorizonISO(today);
+
+  // The persisted value 'none' is a non-empty string, so callers must never
+  // use truthiness to decide whether automatic copying is enabled.
+  if (!isAutomaticDietCopyMode(mode)) {
+    return { copied: false, newLastVisibleWeek: horizonISO, copiedCount: 0 };
+  }
+
   const targets = getCatchUpTargets(today, lastVisibleWeek);
 
   if (targets.length === 0) {

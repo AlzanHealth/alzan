@@ -13,6 +13,7 @@ import {
   getCatchUpTargets,
   getDateFromISOWeekString,
   getISOWeekString,
+  isAutomaticDietCopyMode,
   getSequentialActivationPlan,
   getVisibleWeekRange,
 } from './dietCopyPlanner';
@@ -113,6 +114,15 @@ test('ISO week string round-trips to the Monday of that week', () => {
 // ---------------------------------------------------------------------------
 // Catch-up (runs on app entry)
 // ---------------------------------------------------------------------------
+test('only explicit automatic modes enable week copying', () => {
+  assert.equal(isAutomaticDietCopyMode('sequential'), true);
+  assert.equal(isAutomaticDietCopyMode('alternating'), true);
+  assert.equal(isAutomaticDietCopyMode('none'), false);
+  assert.equal(isAutomaticDietCopyMode(null), false);
+  assert.equal(isAutomaticDietCopyMode(undefined), false);
+  assert.equal(isAutomaticDietCopyMode('unexpected'), false);
+});
+
 test('catch-up returns nothing when the pointer is already at the horizon', () => {
   const horizon = getCatchUpHorizonISO(REF);
   assert.deepEqual(getCatchUpTargets(REF, horizon), []);
