@@ -29,6 +29,9 @@ export const addDailyMealMacrosToTotals = (totals: Macros, log: DailyMealMacroLo
 
 export const shouldCountMealMacros = (log: MenuImportStatusLog, currentNutritionDate: string): boolean => {
   if (log.adherence_status === 'skipped') return false;
+  // Automatic week copies remain visibly pending, but their copied food values
+  // must still contribute to the target day's calorie and macro totals.
+  if (log.adherence_status === 'pending') return true;
   return getMenuImportMealState(log, currentNutritionDate) !== 'planned';
 };
 
